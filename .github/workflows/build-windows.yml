@@ -28,14 +28,14 @@ jobs:
 
       - run: npm ci
 
-      # 태그로 실행했을 때만 릴리스 초안에 설치 파일(.msi, .exe)을 올린다
+      # 태그로 실행했을 때만 릴리스에 설치 파일(.msi, .exe)을 올린다
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: 'YT Download Manager ${{ github.ref_name }}'
-          releaseDraft: true
+          releaseDraft: false
 
       # 포터블판: exe 옆에 portable.txt를 두고 zip으로 묶는다
       - name: Make portable zip
@@ -45,6 +45,14 @@ jobs:
           Copy-Item src-tauri/target/release/yt-dl-manager.exe portable/
           New-Item -ItemType File -Path portable/portable.txt | Out-Null
           Compress-Archive -Path portable/* -DestinationPath yt-dl-manager-portable.zip
+
+      # 태그로 실행했을 때는 포터블 zip도 릴리스에 올린다
+      - name: Upload portable zip to release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.ref_name }}" yt-dl-manager-portable.zip --clobber
 
       - uses: actions/upload-artifact@v4
         with:
