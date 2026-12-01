@@ -4,7 +4,7 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { api } from '../api';
 import { useStore } from '../store';
-import { formatTime, formatTimeField, parseTime } from '../format';
+import { formatTime, formatTimeField, maskTimeInput, parseTime } from '../format';
 import { toast } from '../toast';
 import type { Video } from '../types';
 import { Button, cx, lineControl } from '../ui';
@@ -79,9 +79,9 @@ function CutDialog({ video, mode }: { video: Video; mode: Mode }) {
   const end = parseTime(endText);
   const problem =
     start == null
-      ? 'Enter the start like 1:30 or 90.'
+      ? 'Enter the start, e.g. 130 for 01:30 (seconds up to 59).'
       : end == null
-        ? 'Enter the end like 2:45 or 165.'
+        ? 'Enter the end, e.g. 245 for 02:45 (seconds up to 59).'
         : end <= start
           ? 'The end must be after the start.'
           : video.duration && end > video.duration + 1
@@ -293,7 +293,7 @@ function CutDialog({ video, mode }: { video: Video; mode: Mode }) {
 }
 
 /**
- * 시간 입력칸. "90", "1:30", "1:02:05.5"처럼 자유롭게 쓰고, 칸을 벗어나면 일정한 모양으로 맞춘다.
+ * 시간 입력칸. 숫자만 쳐도 ":"를 자동으로 넣는다 (130 → 01:30).
  * ↑/↓: 1초씩, Shift+↑/↓: 0.1초씩 조정.
  */
 function TimeField({
@@ -323,9 +323,9 @@ function TimeField({
           className={cx(lineControl, 'w-27.5 font-mono text-[13px]')}
           value={value}
           placeholder={toText(0)}
-          title='Type like 1:30 or 90 · ↑/↓ moves 1 second, Shift+↑/↓ 0.1 second'
+          title='Just type digits, e.g. 130 → 01:30 · ↑/↓ moves 1 second, Shift+↑/↓ 0.1 second'
           disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(maskTimeInput(e.target.value, long))}
           onBlur={() => {
             const t = parseTime(value);
             if (t != null) onChange(toText(t));
